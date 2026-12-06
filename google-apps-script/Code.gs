@@ -49,7 +49,8 @@ const ORDER_HEADERS = [
   'Pickup Date',        // Col 17 (Q)
   'Order Status',       // Col 18 (R)
   'Payment Method',     // Col 19 (S)
-  'Delivered At'        // Col 20 (T)
+  'Delivered At',       // Col 20 (T)
+  'Last Edited At'      // Col 21 (U)
 ];
 
 const CAKE_SPECS = [
@@ -75,6 +76,7 @@ function doPost(e) {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (payload.action === 'submitOrder') return jsonResponse(saveOrder(payload.order));
     if (payload.action === 'getOrders') return jsonResponse(getOrdersList());
+    if (payload.action === 'updateOrder') return jsonResponse(updateOrder(payload));
     if (payload.action === 'markDelivered') return jsonResponse(markOrderDelivered(payload.orderId, payload.paymentMethod));
     if (payload.action === 'markPending') return jsonResponse(markOrderPending(payload.orderId));
     return jsonResponse({ success: false, message: 'Unknown action: ' + payload.action });
@@ -156,8 +158,8 @@ function setupSheets() {
 
 function ensureDeliveryColumns_(sheet) {
   const maxCols = sheet.getMaxColumns();
-  if (maxCols < 20) {
-    sheet.insertColumnsAfter(maxCols, 20 - maxCols);
+  if (maxCols < 21) {
+    sheet.insertColumnsAfter(maxCols, 21 - maxCols);
   }
   const lastCol = sheet.getLastColumn();
   if (lastCol < 19 || !sheet.getRange(1, 19).getValue()) {
@@ -168,6 +170,12 @@ function ensureDeliveryColumns_(sheet) {
   }
   if (lastCol < 20 || !sheet.getRange(1, 20).getValue()) {
     sheet.getRange(1, 20).setValue('Delivered At')
+      .setFontWeight('bold')
+      .setBackground('#4b1724')
+      .setFontColor('#ffffff');
+  }
+  if (lastCol < 21 || !sheet.getRange(1, 21).getValue()) {
+    sheet.getRange(1, 21).setValue('Last Edited At')
       .setFontWeight('bold')
       .setBackground('#4b1724')
       .setFontColor('#ffffff');
@@ -229,32 +237,39 @@ function setupSummarySheet_(ss, orderSheetName) {
   );
 }
 
-function getProductPrices_(ss) {
+function getCatalogProducts_(ss) {
   const productSheet = ss.getSheetByName('Products');
-  const priceMap = {};
-  if (productSheet && productSheet.getLastRow() > 1) {
-    const rows = productSheet.getRange(2, 1, productSheet.getLastRow() - 1, 4).getValues();
-    rows.forEach(r => {
-      if (r[0]) priceMap[String(r[0])] = Number(r[3]) || 0;
-    });
-  }
-  return priceMap;
-}
-
-function getPublicConfig() {
-  const ss = getSpreadsheet();
-  const productSheet = ss.getSheetByName('Products');
-  let products = PRODUCT_DEFAULTS;
   if (productSheet && productSheet.getLastRow() > 1) {
     const rows = productSheet.getRange(2, 1, productSheet.getLastRow() - 1, 5).getValues();
-    products = rows.filter(r => r[0]).map(r => ({
+    const list = rows.filter(r => r[0]).map(r => ({
       id: String(r[0]),
       name: String(r[1]),
       weight: String(r[2]),
       price: r[3] === '' ? null : Number(r[3]),
       available: String(r[4]).toLowerCase() !== 'false'
     }));
+    if (list.length > 0) return list;
   }
+  return PRODUCT_DEFAULTS.map(p => ({
+    id: p.id,
+    name: p.name,
+    weight: p.weight,
+    price: p.price === '' ? null : Number(p.price),
+    available: true
+  }));
+}
+
+function getProductPrices_(ss) {
+  const priceMap = {};
+  getCatalogProducts_(ss).forEach(p => {
+    priceMap[p.id] = Number(p.price) || 0;
+  });
+  return priceMap;
+}
+
+function getPublicConfig() {
+  const ss = getSpreadsheet();
+  const products = getCatalogProducts_(ss);
   const settings = getSettings_();
   return { success: true, products: products.filter(p => p.available), settings };
 }
@@ -264,14 +279,18 @@ function getOrdersList() {
     const ss = getSpreadsheet();
     const sheet = getOrdersSheet(ss);
     const lastRow = sheet.getLastRow();
+    const catalogProducts = getCatalogProducts_(ss);
     if (lastRow <= 1) {
-      return { success: true, orders: [] };
+      return { success: true, orders: [], products: catalogProducts };
     }
 
     const lastCol = sheet.getLastColumn();
     // Read only existing columns safely
     const data = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
-    const productPrices = getProductPrices_(ss);
+    const catalogMap = {};
+    catalogProducts.forEach(p => {
+      catalogMap[p.id] = p;
+    });
 
     const orders = [];
     for (let i = 0; i < data.length; i++) {
@@ -280,18 +299,26 @@ function getOrdersList() {
       if (!orderId) continue;
 
       const items = [];
+      let itemsTotalCakes = 0;
+      let itemsTotalAmount = 0;
+      let allItemsPriced = true;
       CAKE_SPECS.forEach(spec => {
         const colIdx = spec.colIndex - 1;
         const qty = colIdx < lastCol ? (Number(row[colIdx]) || 0) : 0;
         if (qty > 0) {
-          const unitPrice = productPrices[spec.id] || 0;
+          const prod = catalogMap[spec.id] || spec;
+          const unitPrice = Number(prod.price) || 0;
+          const subtotal = unitPrice ? unitPrice * qty : 0;
+          itemsTotalCakes += qty;
+          itemsTotalAmount += subtotal;
+          if (!(unitPrice > 0)) allItemsPriced = false;
           items.push({
             id: spec.id,
-            name: spec.name,
-            weight: spec.weight,
+            name: prod.name || spec.name,
+            weight: prod.weight || spec.weight,
             quantity: qty,
             unitPrice: unitPrice,
-            subtotal: unitPrice ? unitPrice * qty : 0
+            subtotal: subtotal
           });
         }
       });
@@ -312,6 +339,14 @@ function getOrdersList() {
         deliveredAt = String(deliveredAtRaw || '');
       }
 
+      const lastEditedRaw = lastCol >= 21 ? row[20] : '';
+      let lastEditedAt = '';
+      if (lastEditedRaw instanceof Date) {
+        lastEditedAt = Utilities.formatDate(lastEditedRaw, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+      } else {
+        lastEditedAt = String(lastEditedRaw || '');
+      }
+
       orders.push({
         rowIndex: i + 2,
         orderId: orderId,
@@ -321,17 +356,18 @@ function getOrdersList() {
         phone: String(row[4] || '').trim(),
         ward: Number(row[5]) || '',
         items: items,
-        totalCakes: lastCol >= 15 ? (Number(row[14]) || 0) : 0,
-        totalAmount: lastCol >= 16 ? (Number(row[15]) || 0) : 0,
+        totalCakes: items.length > 0 ? itemsTotalCakes : (lastCol >= 15 ? (Number(row[14]) || 0) : 0),
+        totalAmount: (items.length > 0 && allItemsPriced) ? itemsTotalAmount : (lastCol >= 16 ? (Number(row[15]) || 0) : 0),
         pickupDate: lastCol >= 17 ? (row[16] instanceof Date ? Utilities.formatDate(row[16], Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(row[16] || '')) : '',
         status: lastCol >= 18 ? String(row[17] || 'New').trim() : 'New',
         paymentMethod: lastCol >= 19 ? String(row[18] || '').trim() : '',
-        deliveredAt: deliveredAt
+        deliveredAt: deliveredAt,
+        lastEditedAt: lastEditedAt
       });
     }
 
     orders.reverse();
-    return { success: true, orders: orders };
+    return { success: true, orders: orders, products: catalogProducts };
   } catch (err) {
     return { success: false, message: 'Error reading orders: ' + err.message };
   }
@@ -368,7 +404,7 @@ function markOrderDelivered(orderId, paymentMethod) {
     sheet.getRange(targetRow, 18, 1, 3).setValues([['Delivered', method, nowStr]]);
 
     // Turn the customer's entire row into GREEN color (#d9ead3 is soft, elegant, highly readable green)
-    const totalCols = Math.max(sheet.getLastColumn(), 20);
+    const totalCols = Math.max(sheet.getLastColumn(), 21);
     sheet.getRange(targetRow, 1, 1, totalCols).setBackground('#d9ead3');
 
     return {
@@ -411,7 +447,7 @@ function markOrderPending(orderId) {
     sheet.getRange(targetRow, 18, 1, 3).setValues([['New', '', '']]);
 
     // Reset row background to clean white
-    const totalCols = Math.max(sheet.getLastColumn(), 20);
+    const totalCols = Math.max(sheet.getLastColumn(), 21);
     sheet.getRange(targetRow, 1, 1, totalCols).setBackground('#ffffff');
 
     return {
@@ -420,6 +456,157 @@ function markOrderPending(orderId) {
       status: 'New',
       paymentMethod: '',
       deliveredAt: ''
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateOrder(payload) {
+  const orderId = String((payload && payload.orderId) || '').trim();
+  if (!orderId) throw new Error('Order ID is required.');
+  if (!payload || !Array.isArray(payload.items)) throw new Error('Updated cake items are required.');
+
+  const ss = getSpreadsheet();
+  const sheet = getOrdersSheet(ss);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) throw new Error('No orders found in sheet.');
+
+  ensureDeliveryColumns_(sheet);
+
+  const catalogProducts = getCatalogProducts_(ss);
+  const productMap = {};
+  catalogProducts.forEach(p => {
+    productMap[p.id] = p;
+  });
+
+  const qtyMap = {
+    'carrot-05': 0,
+    'carrot-1': 0,
+    'pineapple-05': 0,
+    'pineapple-1': 0,
+    'marble-05': 0,
+    'marble-1': 0,
+    'plum-05': 0,
+    'plum-1': 0
+  };
+
+  let total = 0;
+  let totalQty = 0;
+  const seen = {};
+  const updatedItems = [];
+
+  payload.items.forEach(item => {
+    const id = String((item && item.id) || '').trim();
+    const qty = Number(item && item.quantity);
+    if (!id || qty === 0) return;
+
+    const p = productMap[id];
+    if (!p || !qtyMap.hasOwnProperty(id)) {
+      throw new Error('Unknown cake type: ' + id);
+    }
+    if (seen[id]) {
+      throw new Error('Duplicate cake item: ' + p.name + ' (' + p.weight + ')');
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 99) {
+      throw new Error('Quantity for ' + p.name + ' (' + p.weight + ') must be between 1 and 99.');
+    }
+    const unitPrice = Number(p.price) || 0;
+    if (!(unitPrice > 0)) {
+      throw new Error('Price for ' + p.name + ' (' + p.weight + ') is not configured in the Products sheet.');
+    }
+
+    seen[id] = true;
+    qtyMap[id] = qty;
+    totalQty += qty;
+    total += unitPrice * qty;
+  });
+
+  if (totalQty < 1) {
+    throw new Error('An order must have at least one cake.');
+  }
+
+  // Build items list in canonical CAKE_SPECS order
+  CAKE_SPECS.forEach(spec => {
+    const qty = qtyMap[spec.id] || 0;
+    if (qty > 0) {
+      const p = productMap[spec.id] || spec;
+      const unitPrice = Number(p.price) || 0;
+      updatedItems.push({
+        id: spec.id,
+        name: p.name || spec.name,
+        weight: p.weight || spec.weight,
+        quantity: qty,
+        unitPrice: unitPrice,
+        subtotal: unitPrice * qty
+      });
+    }
+  });
+
+  // Optional customer detail edits
+  let updatedCustomer = null;
+  if (payload.customer) {
+    const c = payload.customer;
+    const name = cleanText_(c.name, 100);
+    const phone = cleanText_(c.phone, 18);
+    const houseName = cleanText_(c.houseName, 100);
+    const ward = Number(c.ward);
+    if (!name || !/^[0-9+() -]{7,18}$/.test(phone) || !houseName || !Number.isInteger(ward) || ward < 1 || ward > 30) {
+      throw new Error('Please check the customer details (name, phone, house name, and ward 1–30).');
+    }
+    updatedCustomer = { name: name, houseName: houseName, phone: phone, ward: ward };
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    let targetRow = -1;
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]).trim().toUpperCase() === orderId.toUpperCase()) {
+        targetRow = i + 2;
+        break;
+      }
+    }
+
+    if (targetRow === -1) throw new Error('Order not found with reference: ' + orderId);
+
+    const nowStr = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+
+    if (updatedCustomer) {
+      sheet.getRange(targetRow, 3, 1, 4).setValues([[
+        updatedCustomer.name,
+        updatedCustomer.houseName,
+        updatedCustomer.phone,
+        updatedCustomer.ward
+      ]]);
+    }
+
+    // Update Cols 7..16 (cake quantities, Total Cakes, Total Amount)
+    sheet.getRange(targetRow, 7, 1, 10).setValues([[
+      qtyMap['carrot-05'],
+      qtyMap['carrot-1'],
+      qtyMap['pineapple-05'],
+      qtyMap['pineapple-1'],
+      qtyMap['marble-05'],
+      qtyMap['marble-1'],
+      qtyMap['plum-05'],
+      qtyMap['plum-1'],
+      totalQty,
+      total
+    ]]);
+
+    // Update Col 21 (Last Edited At)
+    sheet.getRange(targetRow, 21).setValue(nowStr);
+
+    return {
+      success: true,
+      orderId: orderId,
+      items: updatedItems,
+      totalCakes: totalQty,
+      totalAmount: total,
+      lastEditedAt: nowStr,
+      customer: updatedCustomer
     };
   } finally {
     lock.releaseLock();
@@ -520,7 +707,8 @@ function saveOrder(order) {
       settings.pickupDate,
       'New',
       '', // Payment Method
-      ''  // Delivered At
+      '', // Delivered At
+      ''  // Last Edited At
     ]);
 
     return { success: true, orderId: orderId };

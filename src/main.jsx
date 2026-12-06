@@ -12,9 +12,11 @@ import {
   Church, 
   ClipboardCheck, 
   Clock3, 
+  Edit3,
   Gift, 
   Heart, 
   Minus, 
+  Pencil,
   Phone, 
   Plus, 
   QrCode, 
@@ -30,6 +32,7 @@ import {
   Users, 
   X 
 } from 'lucide-react';
+import AdminPortal from './AdminPortal.jsx';
 import './styles.css';
 
 const API_URL = import.meta.env.VITE_APPS_SCRIPT_URL || '';
@@ -49,9 +52,19 @@ const fallbackImages = {
 };
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
 
+const INITIAL_CATALOG = INITIAL_PRODUCTS.map(p => ({ ...p, image: fallbackImages[p.id] || p.image }));
+
+const getViewFromHash = () => {
+  if (window.location.hash === '#admin') return 'admin';
+  if (window.location.hash === '#delivery') return 'delivery';
+  return 'store';
+};
+
 function App() {
-  const [view, setView] = useState(() => (window.location.hash === '#delivery' || window.location.hash === '#admin') ? 'delivery' : 'store');
-  const [products, setProducts] = useState(INITIAL_PRODUCTS.map(p => ({ ...p, image: fallbackImages[p.id] || p.image })));
+  const [view, setView] = useState(getViewFromHash);
+  const [products, setProducts] = useState(INITIAL_CATALOG);
+  const [catalogProducts, setCatalogProducts] = useState(INITIAL_CATALOG);
+  const [initialEditOrderId, setInitialEditOrderId] = useState('');
   const [settings, setSettings] = useState({ pickupDate: '2026-12-21', orderDeadline: '', campaignOpen: true, pickupLocation: '12 Apostles Church, Chemmalamattom' });
   const [quantities, setQuantities] = useState(Object.fromEntries(INITIAL_PRODUCTS.map(p => [p.id, 0])));
   const [form, setForm] = useState({ fullName: '', phone: '', houseName: '', ward: '' });
@@ -76,7 +89,9 @@ function App() {
   // Sync hash routing
   useEffect(() => {
     const handleHash = () => {
-      if (window.location.hash === '#delivery' || window.location.hash === '#admin') {
+      if (window.location.hash === '#admin') {
+        setView('admin');
+      } else if (window.location.hash === '#delivery') {
         setView('delivery');
       } else if (window.location.hash === '' || window.location.hash === '#home' || window.location.hash === '#cakes' || window.location.hash === '#order') {
         setView('store');
@@ -86,6 +101,40 @@ function App() {
     return () => window.removeEventListener('hashchange', handleHash);
   }, []);
 
+  const navigateView = (nextView, editOrderId = '') => {
+    if (nextView === 'admin') {
+      if (editOrderId) setInitialEditOrderId(editOrderId);
+      setSelectedOrder(null);
+      window.location.hash = '#admin';
+      setView('admin');
+    } else if (nextView === 'delivery') {
+      window.location.hash = '#delivery';
+      setView('delivery');
+    } else {
+      setSelectedOrder(null);
+      window.location.hash = '';
+      setView('store');
+    }
+  };
+
+  // Merge live sheet products with local images/descriptions
+  const mergeCatalogProducts = liveList => {
+    if (!Array.isArray(liveList) || liveList.length === 0) return;
+    setCatalogProducts(current => {
+      const merged = INITIAL_CATALOG.map(base => {
+        const live = liveList.find(x => x.id === base.id);
+        return live ? { ...base, ...live } : base;
+      });
+      // Also preserve any custom products added directly in the Products sheet
+      liveList.forEach(live => {
+        if (!merged.some(m => m.id === live.id)) {
+          merged.push({ ...live, description: '', image: '' });
+        }
+      });
+      return merged;
+    });
+  };
+
   // Fetch products config
   useEffect(() => {
     if (!API_URL) return;
@@ -93,6 +142,7 @@ function App() {
       .then(r => r.json())
       .then(data => {
         if (Array.isArray(data.products)) {
+          mergeCatalogProducts(data.products);
           setProducts(current => current
             .map(p => {
               const live = data.products.find(x => x.id === p.id);
@@ -106,7 +156,24 @@ function App() {
       .catch(() => setNotice('Live price settings could not be loaded. Please try refreshing later.'));
   }, []);
 
-  // Fetch orders for Delivery Desk
+  const normalizeOrders = rawOrders =>
+    rawOrders.map(order => {
+      const items = Array.isArray(order.items) ? order.items : [];
+      if (items.length === 0) return order;
+      const itemsTotalCakes = items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+      const allPriced = items.every(it => Number(it.unitPrice) > 0);
+      const itemsTotalAmount = items.reduce(
+        (sum, it) => sum + (Number(it.unitPrice) || 0) * (Number(it.quantity) || 0),
+        0
+      );
+      return {
+        ...order,
+        totalCakes: itemsTotalCakes,
+        totalAmount: allPriced ? itemsTotalAmount : order.totalAmount
+      };
+    });
+
+  // Fetch orders for Delivery Desk & Admin Portal
   const fetchOrders = async () => {
     if (!API_URL) {
       setFetchError('VITE_APPS_SCRIPT_URL is not configured.');
@@ -118,7 +185,8 @@ function App() {
       const res = await fetch(`${API_URL}?action=getOrders&_t=${Date.now()}`);
       const data = await res.json();
       if (data.success && Array.isArray(data.orders)) {
-        setOrders(data.orders);
+        setOrders(normalizeOrders(data.orders));
+        if (Array.isArray(data.products)) mergeCatalogProducts(data.products);
         return;
       }
       
@@ -130,7 +198,8 @@ function App() {
       });
       const dataPost = await resPost.json();
       if (dataPost.success && Array.isArray(dataPost.orders)) {
-        setOrders(dataPost.orders);
+        setOrders(normalizeOrders(dataPost.orders));
+        if (Array.isArray(dataPost.products)) mergeCatalogProducts(dataPost.products);
         return;
       }
 
@@ -148,7 +217,7 @@ function App() {
   };
 
   useEffect(() => {
-    if (view === 'delivery') {
+    if (view === 'delivery' || view === 'admin') {
       fetchOrders();
     }
   }, [view]);
@@ -338,6 +407,28 @@ function App() {
   const pickupText = settings.pickupDate ? new Date(`${settings.pickupDate}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : 'To be announced';
 
   // ==========================================
+  // VIEW: ADMIN ORDER EDITOR PORTAL (#admin)
+  // ==========================================
+  if (view === 'admin') {
+    return (
+      <AdminPortal
+        apiUrl={API_URL}
+        catalogProducts={catalogProducts}
+        orders={orders}
+        loadingOrders={loadingOrders}
+        fetchError={fetchError}
+        onSyncSheet={fetchOrders}
+        onOrderUpdated={updatedOrder => {
+          setOrders(current => current.map(o => (o.orderId === updatedOrder.orderId ? updatedOrder : o)));
+        }}
+        onNavigate={navigateView}
+        initialEditOrderId={initialEditOrderId}
+        onClearInitialEditOrder={() => setInitialEditOrderId('')}
+      />
+    );
+  }
+
+  // ==========================================
   // VIEW: DELIVERY & CONFIRMATION DESK
   // ==========================================
   if (view === 'delivery') {
@@ -352,7 +443,7 @@ function App() {
 
         {/* Coordinator Header */}
         <header className="site-header delivery-header">
-          <div className="brand" onClick={() => { window.location.hash = ''; setView('store'); }} style={{ cursor: 'pointer' }}>
+          <div className="brand" onClick={() => navigateView('store')} style={{ cursor: 'pointer' }}>
             <span className="brand-mark"><TreePine size={24} /></span>
             <span><b>SMYM CAKE FEST</b><small>DELIVERY DESK 2026</small></span>
           </div>
@@ -367,10 +458,19 @@ function App() {
               <RefreshCw size={15} className={loadingOrders ? 'spin-icon' : ''} />
               <span>{loadingOrders ? 'Syncing...' : 'Sync Sheet'}</span>
             </button>
+            <button
+              type="button"
+              className="button button-outline switch-portal-btn"
+              onClick={() => navigateView('admin')}
+              title="Open Admin Portal to edit customer cake orders"
+            >
+              <Edit3 size={15} />
+              <span>Edit Orders</span>
+            </button>
             <button 
               type="button" 
               className="button button-gold return-store-btn"
-              onClick={() => { window.location.hash = ''; setView('store'); }}
+              onClick={() => navigateView('store')}
             >
               <ArrowLeft size={15} />
               <span>Customer Store</span>
@@ -557,7 +657,7 @@ function App() {
                       </div>
 
                       <div className="order-row-bottom">
-                        <div className="order-status-indicator">
+                        <div className="order-status-indicator admin-badges-row">
                           {isDelivered ? (
                             <span className="status-badge delivered-badge">
                               <CheckCircle2 size={13} />
@@ -567,6 +667,12 @@ function App() {
                             <span className="status-badge pending-badge">
                               <Clock3 size={13} />
                               <span>Pending Delivery</span>
+                            </span>
+                          )}
+                          {order.lastEditedAt && (
+                            <span className="status-badge edited-badge" title={`Updated on ${order.lastEditedAt}`}>
+                              <Pencil size={11} />
+                              <span>Updated</span>
                             </span>
                           )}
                         </div>
@@ -602,6 +708,12 @@ function App() {
                     <span>ORDER #{selectedOrder.orderId}</span>
                     <span className="meta-bullet">•</span>
                     <span>{selectedOrder.submittedAt || 'Pre-order'}</span>
+                    {selectedOrder.lastEditedAt && (
+                      <>
+                        <span className="meta-bullet">•</span>
+                        <span className="edited-eyebrow">Updated {selectedOrder.lastEditedAt}</span>
+                      </>
+                    )}
                   </div>
                   <h2>Order Confirmation & Delivery</h2>
                 </div>
@@ -651,9 +763,19 @@ function App() {
 
                 {/* Cake Summary Breakdown */}
                 <div className="modal-section cake-summary-section">
-                  <div className="section-title-row">
-                    <ShoppingBag size={17} />
-                    <h4>Ordered Cakes ({selectedOrder.totalCakes} boxes)</h4>
+                  <div className="section-title-row delivery-cakes-title-row">
+                    <div className="section-title-left">
+                      <ShoppingBag size={17} />
+                      <h4>Final Ordered Cakes ({selectedOrder.totalCakes} {selectedOrder.totalCakes === 1 ? 'box' : 'boxes'})</h4>
+                    </div>
+                    <button
+                      type="button"
+                      className="inline-edit-order-btn"
+                      onClick={() => navigateView('admin', selectedOrder.orderId)}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit Cakes</span>
+                    </button>
                   </div>
 
                   <div className="cake-items-table">
