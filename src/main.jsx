@@ -464,14 +464,7 @@ function App() {
               onClick={() => navigateView('admin')}
               title="Open Admin Portal to edit customer cake orders"
             >
-              <Edit3 size={15} />
-              <span>Edit Orders</span>
-            </button>
-            <button 
-              type="button" 
-              className="button button-gold return-store-btn"
-              onClick={() => navigateView('store')}
-            >
+              
               <ArrowLeft size={15} />
               <span>Customer Store</span>
             </button>
