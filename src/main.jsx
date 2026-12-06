@@ -37,22 +37,234 @@ import './styles.css';
 
 const API_URL = import.meta.env.VITE_APPS_SCRIPT_URL || '';
 const INITIAL_PRODUCTS = [
-  { id: 'carrot-05', name: 'Carrot Cake', weight: '½ kg', price: null, description: 'A tender, warmly spiced classic.', image: 'https://floursandfrostings.com/wp-content/uploads/2016/07/wholewheat-carrot-cake.1024x1024-4.jpg' },
-  { id: 'carrot-1', name: 'Carrot Cake', weight: '1 kg', price: null, description: 'A tender, warmly spiced classic.', image: 'https://floursandfrostings.com/wp-content/uploads/2016/07/wholewheat-carrot-cake.1024x1024-4.jpg' },
-  { id: 'pineapple-05', name: 'Pineapple Cake', weight: '½ kg', price: null, description: 'A bright, fruity favourite.', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLJozttLk_icFgAHwlZ53BawGLlA-qn9sOMihbNAZrv0i6dfEc_KaqRY8T&s=10' },
-  { id: 'pineapple-1', name: 'Pineapple Cake', weight: '1 kg', price: null, description: 'A bright, fruity favourite.', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLJozttLk_icFgAHwlZ53BawGLlA-qn9sOMihbNAZrv0i6dfEc_KaqRY8T&s=10' },
-  { id: 'marble-05', name: 'Marble Cake', weight: '½ kg', price: null, description: 'A beautiful swirl of chocolate and vanilla.', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQloSz4vNbUXvBq7pK38Ka2vZgF_VrhBwdJyuaxo9ZLX-dA2l5FCR80oemU&s=10' },
-  { id: 'marble-1', name: 'Marble Cake', weight: '1 kg', price: null, description: 'A beautiful swirl of chocolate and vanilla.', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQloSz4vNbUXvBq7pK38Ka2vZgF_VrhBwdJyuaxo9ZLX-dA2l5FCR80oemU&s=10' },
-  { id: 'plum-05', name: 'Plum Cake', weight: '½ kg', price: null, description: 'A festive fruit cake for Christmas.', image: 'https://beextravegant.com/wp-content/uploads/2022/12/DSC00052.jpg' },
-  { id: 'plum-1', name: 'Plum Cake', weight: '1 kg', price: null, description: 'A festive fruit cake for Christmas.', image: 'https://beextravegant.com/wp-content/uploads/2022/12/DSC00052.jpg' },
+  {
+    id: 'classic-plum-350',
+    varietyKey: 'classic-plum',
+    name: 'Classic Plum Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '50 Days',
+    badge: 'CHRISTMAS FAVOURITE',
+    description: 'A traditional festive cake rich with plums, raisins and dry fruits.',
+    image: 'https://beextravegant.com/wp-content/uploads/2022/12/DSC00052.jpg'
+  },
+  {
+    id: 'classic-plum-700',
+    varietyKey: 'classic-plum',
+    name: 'Classic Plum Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '50 Days',
+    badge: 'CHRISTMAS FAVOURITE',
+    description: 'A traditional festive cake rich with plums, raisins and dry fruits.',
+    image: 'https://beextravegant.com/wp-content/uploads/2022/12/DSC00052.jpg'
+  },
+  {
+    id: 'marble-350',
+    varietyKey: 'marble',
+    name: 'Marble Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A perfect blend of rich vanilla and chocolate flavours in a soft, moist cake.',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQloSz4vNbUXvBq7pK38Ka2vZgF_VrhBwdJyuaxo9ZLX-dA2l5FCR80oemU&s=10'
+  },
+  {
+    id: 'marble-700',
+    varietyKey: 'marble',
+    name: 'Marble Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A perfect blend of rich vanilla and chocolate flavours in a soft, moist cake.',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQloSz4vNbUXvBq7pK38Ka2vZgF_VrhBwdJyuaxo9ZLX-dA2l5FCR80oemU&s=10'
+  },
+  {
+    id: 'rich-plum-350',
+    varietyKey: 'rich-plum',
+    name: 'Rich Plum Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '50 Days',
+    description: 'A premium plum cake loaded with rich dry fruits, nuts and a festive aroma.',
+    image: '/cakes/rich-plum.jpg'
+  },
+  {
+    id: 'rich-plum-700',
+    varietyKey: 'rich-plum',
+    name: 'Rich Plum Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '50 Days',
+    description: 'A premium plum cake loaded with rich dry fruits, nuts and a festive aroma.',
+    image: '/cakes/rich-plum.jpg'
+  },
+  {
+    id: 'golden-marble-350',
+    varietyKey: 'golden-marble',
+    name: 'Golden Marble Delight',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A rich and soft marble cake with a buttery, melt-in-the-mouth taste.',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQloSz4vNbUXvBq7pK38Ka2vZgF_VrhBwdJyuaxo9ZLX-dA2l5FCR80oemU&s=10'
+  },
+  {
+    id: 'golden-marble-700',
+    varietyKey: 'golden-marble',
+    name: 'Golden Marble Delight',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A rich and soft marble cake with a buttery, melt-in-the-mouth taste.',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQloSz4vNbUXvBq7pK38Ka2vZgF_VrhBwdJyuaxo9ZLX-dA2l5FCR80oemU&s=10'
+  },
+  {
+    id: 'dates-carrot-350',
+    varietyKey: 'dates-carrot',
+    name: 'Dates & Carrot Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A wholesome cake with the natural sweetness of dates and the goodness of carrots.',
+    image: 'https://floursandfrostings.com/wp-content/uploads/2016/07/wholewheat-carrot-cake.1024x1024-4.jpg'
+  },
+  {
+    id: 'dates-carrot-700',
+    varietyKey: 'dates-carrot',
+    name: 'Dates & Carrot Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A wholesome cake with the natural sweetness of dates and the goodness of carrots.',
+    image: 'https://floursandfrostings.com/wp-content/uploads/2016/07/wholewheat-carrot-cake.1024x1024-4.jpg'
+  },
+  {
+    id: 'ruby-beet-350',
+    varietyKey: 'ruby-beet',
+    name: 'Ruby Beet Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A unique and healthy cake with the natural colour and mild sweetness of beetroot.',
+    image: '/cakes/ruby-beet.jpg'
+  },
+  {
+    id: 'ruby-beet-700',
+    varietyKey: 'ruby-beet',
+    name: 'Ruby Beet Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A unique and healthy cake with the natural colour and mild sweetness of beetroot.',
+    image: '/cakes/ruby-beet.jpg'
+  },
+  {
+    id: 'pineapple-350',
+    varietyKey: 'pineapple',
+    name: 'Tropical Pineapple Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A soft and fruity cake with the refreshing taste of ripe pineapple.',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLJozttLk_icFgAHwlZ53BawGLlA-qn9sOMihbNAZrv0i6dfEc_KaqRY8T&s=10'
+  },
+  {
+    id: 'pineapple-700',
+    varietyKey: 'pineapple',
+    name: 'Tropical Pineapple Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A soft and fruity cake with the refreshing taste of ripe pineapple.',
+    image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLJozttLk_icFgAHwlZ53BawGLlA-qn9sOMihbNAZrv0i6dfEc_KaqRY8T&s=10'
+  },
+  {
+    id: 'english-fruit-350',
+    varietyKey: 'english-fruit',
+    name: 'English Fruit Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A classic rich cake with a delightful mix of fruits and nuts, perfect for the season.',
+    image: '/cakes/english-fruit.jpg'
+  },
+  {
+    id: 'english-fruit-700',
+    varietyKey: 'english-fruit',
+    name: 'English Fruit Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A classic rich cake with a delightful mix of fruits and nuts, perfect for the season.',
+    image: '/cakes/english-fruit.jpg'
+  },
+  {
+    id: 'royal-dates-nuts-350',
+    varietyKey: 'royal-dates-nuts',
+    name: 'Royal Dates & Nuts Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A premium cake made with the richness of dates and a crunchy mix of select nuts.',
+    image: '/cakes/royal-dates-nuts.jpg'
+  },
+  {
+    id: 'royal-dates-nuts-700',
+    varietyKey: 'royal-dates-nuts',
+    name: 'Royal Dates & Nuts Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A premium cake made with the richness of dates and a crunchy mix of select nuts.',
+    image: '/cakes/royal-dates-nuts.jpg'
+  },
+  {
+    id: 'golden-banana-350',
+    varietyKey: 'golden-banana',
+    name: 'Golden Banana Cake',
+    weight: '350 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A soft and flavorful cake with the natural sweetness and aroma of ripe banana.',
+    image: '/cakes/golden-banana.jpg'
+  },
+  {
+    id: 'golden-banana-700',
+    varietyKey: 'golden-banana',
+    name: 'Golden Banana Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '10 Days',
+    description: 'A soft and flavorful cake with the natural sweetness and aroma of ripe banana.',
+    image: '/cakes/golden-banana.jpg'
+  },
+  {
+    id: 'reserve-rum-700',
+    varietyKey: 'reserve-rum',
+    name: 'Reserve Rum Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '50 Days',
+    badge: 'SPECIAL EDITION',
+    description: 'A rich and distinctive cake with the warm flavour of premium rum and dry fruits.',
+    image: '/cakes/reserve-rum.jpg'
+  },
+  {
+    id: 'royal-delight-plum-700',
+    varietyKey: 'royal-delight-plum',
+    name: 'Royal Rich Delight Plum Cake',
+    weight: '700 g',
+    price: null,
+    shelfLife: '50 Days',
+    badge: 'PREMIUM',
+    description: 'A specially rich plum cake with a generous mix of premium dry fruits and nuts.',
+    image: '/cakes/rich-plum.jpg'
+  }
 ];
-const fallbackImages = {
-  'plum-05': 'https://beextravegant.com/wp-content/uploads/2022/12/DSC00052.jpg',
-  'plum-1': 'https://beextravegant.com/wp-content/uploads/2022/12/DSC00052.jpg'
-};
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
 
-const INITIAL_CATALOG = INITIAL_PRODUCTS.map(p => ({ ...p, image: fallbackImages[p.id] || p.image }));
+const INITIAL_CATALOG = INITIAL_PRODUCTS;
 
 const getViewFromHash = () => {
   if (window.location.hash === '#admin') return 'admin';
@@ -141,15 +353,19 @@ function App() {
     fetch(`${API_URL}?action=config`)
       .then(r => r.json())
       .then(data => {
-        if (Array.isArray(data.products)) {
-          mergeCatalogProducts(data.products);
-          setProducts(current => current
-            .map(p => {
-              const live = data.products.find(x => x.id === p.id);
-              return live ? { ...p, ...live } : { ...p, available: false };
-            })
-            .filter(p => p.available !== false)
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          const hasCatalogOverlap = data.products.some(live =>
+            INITIAL_CATALOG.some(base => base.id === live.id)
           );
+          if (hasCatalogOverlap) {
+            mergeCatalogProducts(data.products);
+            setProducts(() =>
+              INITIAL_CATALOG.map(base => {
+                const live = data.products.find(x => x.id === base.id);
+                return live ? { ...base, ...live } : { ...base, available: false };
+              }).filter(p => p.available !== false)
+            );
+          }
         }
         if (data.settings) setSettings(current => ({ ...current, ...data.settings }));
       })
@@ -232,9 +448,34 @@ function App() {
     return () => { document.body.style.overflow = ''; };
   }, [cartOpen, selectedOrder]);
 
-  const totalItems = Object.values(quantities).reduce((sum, n) => sum + n, 0);
-  const totalPrice = useMemo(() => products.reduce((sum, p) => sum + (Number(p.price) || 0) * quantities[p.id], 0), [products, quantities]);
-  const hasUnpricedSelection = products.some(p => quantities[p.id] > 0 && !(Number(p.price) > 0));
+  const totalItems = Object.values(quantities).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  const totalPrice = useMemo(
+    () => products.reduce((sum, p) => sum + (Number(p.price) || 0) * (quantities[p.id] || 0), 0),
+    [products, quantities]
+  );
+  const hasUnpricedSelection = products.some(p => (quantities[p.id] || 0) > 0 && !(Number(p.price) > 0));
+  const varietyGroups = useMemo(() => {
+    const groups = [];
+    const byKey = new Map();
+    products.forEach(p => {
+      const key = p.varietyKey || p.name;
+      if (!byKey.has(key)) {
+        const entry = {
+          key,
+          name: p.name,
+          description: p.description,
+          image: p.image,
+          shelfLife: p.shelfLife,
+          badge: p.badge,
+          variants: []
+        };
+        byKey.set(key, entry);
+        groups.push(entry);
+      }
+      byKey.get(key).variants.push(p);
+    });
+    return groups;
+  }, [products]);
   const updateQty = (id, amount) => setQuantities(current => ({ ...current, [id]: Math.max(0, Math.min(9, (current[id] || 0) + amount)) }));
   const updateForm = e => setForm(current => ({ ...current, [e.target.name]: e.target.value }));
 
@@ -421,6 +662,10 @@ function App() {
         onOrderUpdated={updatedOrder => {
           setOrders(current => current.map(o => (o.orderId === updatedOrder.orderId ? updatedOrder : o)));
         }}
+        onOrderDeleted={deletedOrderId => {
+          setOrders(current => current.filter(o => o.orderId !== deletedOrderId));
+          if (selectedOrder?.orderId === deletedOrderId) setSelectedOrder(null);
+        }}
         onNavigate={navigateView}
         initialEditOrderId={initialEditOrderId}
         onClearInitialEditOrder={() => setInitialEditOrderId('')}
@@ -458,16 +703,7 @@ function App() {
               <RefreshCw size={15} className={loadingOrders ? 'spin-icon' : ''} />
               <span>{loadingOrders ? 'Syncing...' : 'Sync Sheet'}</span>
             </button>
-            <button
-              type="button"
-              className="button button-outline switch-portal-btn"
-              onClick={() => navigateView('admin')}
-              title="Open Admin Portal to edit customer cake orders"
-            >
-              
-              <ArrowLeft size={15} />
-              <span>Customer Store</span>
-            </button>
+            
           </div>
         </header>
 
@@ -1030,7 +1266,7 @@ function App() {
             </section>
 
             <section className="trust-strip">
-              <div><Gift size={20} /><span><b>Festive favourites</b><small>Four cakes, two sizes</small></span></div>
+              <div><Gift size={20} /><span><b>Christmas Edition 2026</b><small>12 festive varieties • 350g &amp; 700g</small></span></div>
               <div><ShieldCheck size={20} /><span><b>Easy pre-order</b><small>Submit your choices online</small></span></div>
               <div><Church size={20} /><span><b>Local collection</b><small>Chemmalamattom Church</small></span></div>
             </section>
@@ -1038,9 +1274,9 @@ function App() {
             <section id="cakes" className="cakes-section">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">THE CHRISTMAS SELECTION</p>
+                  <p className="eyebrow">CHRISTMAS CAKE CARNIVAL • 2026</p>
                   <h2>Choose your favourites</h2>
-                  <p className="section-intro">Select the quantity for each cake size. You can order more than one variety.</p>
+                  <p className="section-intro">Feel the best in every bite. Select the quantity for each cake size from our 12 festive varieties.</p>
                 </div>
                 {totalItems > 0 ? (
                   <button type="button" className="selection-count selection-count-clickable" onClick={() => setCartOpen(true)}>
@@ -1050,33 +1286,93 @@ function App() {
                   <span className="selection-count"><ShoppingBag size={16} /> {totalItems} selected</span>
                 )}
               </div>
-              <div className="product-grid">
-                {products.map((p, index) => (
-                  <article className="product-card" key={p.id}>
-                    <div className="product-image">
-                      <img src={p.image} alt={p.name} loading="lazy" />
-                      <span className="weight-tag">{p.weight}</span>
-                      {index === 6 && <span className="popular-tag">CHRISTMAS FAVOURITE</span>}
-                    </div>
-                    <div className="product-content">
-                      <div>
-                        <h3>{p.name}</h3>
-                        <p>{p.description}</p>
+
+              <div className="variety-grid">
+                {varietyGroups.map(variety => {
+                  const varietyTotalQty = variety.variants.reduce((sum, v) => sum + (quantities[v.id] || 0), 0);
+                  return (
+                    <article className={`variety-card ${varietyTotalQty > 0 ? 'has-selection' : ''}`} key={variety.key}>
+                      <div className="variety-image">
+                        <img src={variety.image} alt={variety.name} loading="lazy" />
+                        {variety.shelfLife && (
+                          <span className={`shelf-tag ${variety.shelfLife === '50 Days' ? 'shelf-long' : ''}`}>
+                            <Clock3 size={11} />
+                            <span>{variety.shelfLife}</span>
+                          </span>
+                        )}
+                        {variety.badge && <span className="popular-tag">{variety.badge}</span>}
                       </div>
-                      <div className="product-bottom">
-                        <div className="price">
-                          {Number(p.price) > 0 ? money(Number(p.price)) : <span className="price-pending">Price to be confirmed</span>}
-                          <small> / {p.weight}</small>
+
+                      <div className="variety-body">
+                        <div className="variety-header">
+                          <h3>{variety.name}</h3>
+                          <p>{variety.description}</p>
                         </div>
-                        <div className="quantity-control">
-                          <button type="button" aria-label={`Remove one ${p.name} ${p.weight}`} onClick={() => updateQty(p.id, -1)} disabled={!quantities[p.id]}><Minus size={15} /></button>
-                          <span>{quantities[p.id]}</span>
-                          <button type="button" aria-label={`Add one ${p.name} ${p.weight}`} onClick={() => updateQty(p.id, 1)} disabled={quantities[p.id] >= 9}><Plus size={15} /></button>
+
+                        <div className="variant-list">
+                          {variety.variants.map(v => {
+                            const qty = quantities[v.id] || 0;
+                            const unitPrice = Number(v.price) || 0;
+                            return (
+                              <div className={`variant-row ${qty > 0 ? 'active' : ''}`} key={v.id}>
+                                <div className="variant-meta">
+                                  <span className="variant-weight-badge">{v.weight.toUpperCase()}</span>
+                                  <div className="variant-price">
+                                    {unitPrice > 0 ? (
+                                      <strong>{money(unitPrice)}</strong>
+                                    ) : (
+                                      <span className="price-pending">Price to be confirmed</span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="quantity-control">
+                                  <button
+                                    type="button"
+                                    aria-label={`Remove one ${v.name} ${v.weight}`}
+                                    onClick={() => updateQty(v.id, -1)}
+                                    disabled={!qty}
+                                  >
+                                    <Minus size={15} />
+                                  </button>
+                                  <span>{qty}</span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Add one ${v.name} ${v.weight}`}
+                                    onClick={() => updateQty(v.id, 1)}
+                                    disabled={qty >= 9}
+                                  >
+                                    <Plus size={15} />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="expiry-note-banner">
+                <div className="expiry-note-title">
+                  <CalendarDays size={20} />
+                  <div>
+                    <strong>Expiry Date – Important Note</strong>
+                    <small>Shelf life from baking / collection</small>
+                  </div>
+                </div>
+                <ul className="expiry-note-list">
+                  <li>
+                    <span className="expiry-days-pill long">50 Days</span>
+                    <span>Classic Plum Cake, Rich Plum Cake, Reserve Rum Cake, Royal Rich Delight Plum Cake.</span>
+                  </li>
+                  <li>
+                    <span className="expiry-days-pill">10 Days</span>
+                    <span>All Other Varieties (Marble, Golden Marble Delight, Dates &amp; Carrot, Ruby Beet, Tropical Pineapple, English Fruit, Royal Dates &amp; Nuts, Golden Banana).</span>
+                  </li>
+                </ul>
               </div>
             </section>
 

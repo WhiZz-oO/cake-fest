@@ -3052,14 +3052,103 @@ dialog.admin-edit-dialog::backdrop {
   color: #92400e;
 }
 
-.admin-dialog-footer {
+.admin-delete-confirm-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-delete-confirm-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #991b1b;
+}
+
+.admin-delete-confirm-text svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.admin-delete-confirm-text strong {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 3px;
+}
+
+.admin-delete-confirm-text p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #7f1d1d;
+}
+
+.admin-delete-confirm-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-keep-btn {
+  background: #ffffff;
+  border: 1px solid #d5c7b8;
+  color: #2c2020;
+  padding: 9px 14px;
+  border-radius: 7px;
+}
+
+.admin-confirm-delete-btn {
+  background: #dc2626;
+  color: #ffffff;
+  padding: 9px 14px;
+  border-radius: 7px;
+}
+
+.admin-confirm-delete-btn:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.admin-dialog-footer {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 10px;
   padding: 14px 22px;
   border-top: 1px solid #ede1d3;
   background: #faf6f0;
+  flex-wrap: wrap;
+}
+
+.admin-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.admin-delete-btn {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 11px 14px;
+  border-radius: 8px;
+}
+
+.admin-delete-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+.admin-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .admin-cancel-btn {
@@ -3117,8 +3206,267 @@ dialog.admin-edit-dialog::backdrop {
   }
   .admin-dialog-footer {
     padding: 12px 16px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .admin-footer-right {
+    margin-left: 0;
+    width: 100%;
   }
   .admin-save-btn {
     flex: 1;
+  }
+  .admin-delete-btn {
+    width: 100%;
+  }
+}
+
+
+/* ========================================================= */
+/* VARIETY-BASED CAKE CATALOGUE (12 VARIETIES / 350g & 700g) */
+/* ========================================================= */
+
+.variety-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.variety-card {
+  border: 1px solid #eae0d6;
+  background: #ffffff;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.variety-card:hover {
+  box-shadow: 0 12px 28px rgba(75, 23, 36, 0.08);
+  transform: translateY(-2px);
+}
+
+.variety-card.has-selection {
+  border-color: var(--gold);
+  box-shadow: 0 8px 24px rgba(215, 182, 111, 0.2);
+}
+
+.variety-image {
+  height: 195px;
+  position: relative;
+  background: #f0e5d8;
+  overflow: hidden;
+}
+
+.variety-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.variety-card:hover .variety-image img {
+  transform: scale(1.035);
+}
+
+.shelf-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 253, 244, 0.96);
+  color: var(--wine);
+  font-family: var(--font-standard);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.shelf-tag.shelf-long {
+  background: var(--wine);
+  color: #f6dfad;
+}
+
+.variety-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.variety-header h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #42252a;
+  margin: 0 0 6px;
+  line-height: 1.2;
+}
+
+.variety-header p {
+  font-size: 11.5px;
+  color: #82736b;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.variant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid #f0e9e2;
+  padding-top: 12px;
+}
+
+.variant-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fcfaf7;
+  border: 1px solid #efe7de;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.variant-row.active {
+  background: #fbf3e4;
+  border-color: var(--gold);
+}
+
+.variant-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.variant-weight-badge {
+  font-family: var(--font-standard);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: var(--wine);
+  color: #fff8ea;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.variant-price strong {
+  font-family: var(--font-standard);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--wine);
+}
+
+.variant-price .price-pending {
+  font-size: 11px;
+}
+
+/* Expiry Date - Important Note Callout */
+.expiry-note-banner {
+  margin-top: 32px;
+  background: #f8f2e9;
+  border: 1px solid #e7d9c6;
+  border-left: 4px solid var(--wine);
+  border-radius: 8px;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.expiry-note-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--wine);
+}
+
+.expiry-note-title strong {
+  display: block;
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: var(--wine);
+}
+
+.expiry-note-title small {
+  font-size: 11px;
+  color: #7d6d66;
+}
+
+.expiry-note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expiry-note-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #4b3833;
+  line-height: 1.5;
+}
+
+.expiry-days-pill {
+  font-family: var(--font-standard);
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: #eadcca;
+  color: var(--wine);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.expiry-days-pill.long {
+  background: var(--wine);
+  color: #f6dfad;
+}
+
+@media (max-width: 960px) {
+  .variety-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .expiry-note-banner {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .variety-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .variety-image {
+    height: 180px;
+  }
+  .expiry-note-banner {
+    padding: 16px;
+  }
+  .expiry-note-list li {
+    flex-direction: column;
+    gap: 4px;
   }
 }

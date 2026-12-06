@@ -14,6 +14,7 @@ import {
   Save,
   Search,
   ShoppingBag,
+  Trash2,
   TreePine,
   Truck,
   UserCog,
@@ -41,6 +42,7 @@ export default function AdminPortal({
   fetchError,
   onSyncSheet,
   onOrderUpdated,
+  onOrderDeleted,
   onNavigate,
   initialEditOrderId,
   onClearInitialEditOrder
@@ -59,6 +61,8 @@ export default function AdminPortal({
     ward: ''
   });
   const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingOrder, setDeletingOrder] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [adminToast, setAdminToast] = useState('');
 
@@ -82,6 +86,7 @@ export default function AdminPortal({
       ward: String(order.ward || '')
     });
     setShowCustomerEdit(false);
+    setConfirmDelete(false);
     setSaveError('');
   };
 
@@ -218,18 +223,62 @@ export default function AdminPortal({
   };
 
   const closeEditor = () => {
-    if (savingEdit) return;
+    if (savingEdit || deletingOrder) return;
     setEditingOrder(null);
+    setConfirmDelete(false);
     setSaveError('');
   };
 
   const handleDialogCancel = e => {
     e.preventDefault();
-    if (savingEdit) return;
+    if (savingEdit || deletingOrder) return;
     if (editSummary.hasChanges && !confirm('Discard unsaved cake edits for this order?')) {
       return;
     }
     closeEditor();
+  };
+
+  const handleDeleteOrder = async () => {
+    if (!editingOrder || savingEdit || deletingOrder) return;
+    if (!apiUrl) {
+      setSaveError('VITE_APPS_SCRIPT_URL is not configured.');
+      return;
+    }
+
+    setDeletingOrder(true);
+    setSaveError('');
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'deleteOrder',
+          orderId: editingOrder.orderId
+        })
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        if (data && typeof data.message === 'string' && data.message.includes('Unknown action')) {
+          throw new Error(
+            'Google Apps Script needs to be updated with the latest Code.gs: Open Extensions > Apps Script, paste the updated Code.gs, then Deploy > Manage deployments > Edit > Version: New version > Deploy.'
+          );
+        }
+        throw new Error((data && data.message) || 'Could not delete order from Google Sheets.');
+      }
+
+      const deletedName = editingOrder.name;
+      const deletedId = editingOrder.orderId;
+      onOrderDeleted?.(deletedId);
+      setEditingOrder(null);
+      setConfirmDelete(false);
+      setAdminToast(`✓ Deleted entry for ${deletedName} (#${deletedId}) from Google Sheets.`);
+      setTimeout(() => setAdminToast(''), 5000);
+    } catch (err) {
+      setSaveError(err.message || 'Failed to delete entry from Google Sheets.');
+    } finally {
+      setDeletingOrder(false);
+    }
   };
 
   const handleSaveChanges = async e => {
@@ -873,42 +922,97 @@ export default function AdminPortal({
                   {saveError}
                 </div>
               )}
+
+              {confirmDelete && (
+                <div className="admin-delete-confirm-box" role="alert">
+                  <div className="admin-delete-confirm-text">
+                    <AlertTriangle size={18} />
+                    <div>
+                      <strong>Delete this complete entry?</strong>
+                      <p>
+                        This will permanently remove <b>{editingOrder.name}</b> (#{editingOrder.orderId}) and all their cake quantities from Google Sheets.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="admin-delete-confirm-actions">
+                    <button
+                      type="button"
+                      className="button button-outline admin-keep-btn"
+                      onClick={() => setConfirmDelete(false)}
+                      disabled={deletingOrder}
+                      autoFocus
+                    >
+                      Keep Order
+                    </button>
+                    <button
+                      type="button"
+                      className="button admin-confirm-delete-btn"
+                      onClick={handleDeleteOrder}
+                      disabled={deletingOrder}
+                    >
+                      {deletingOrder ? (
+                        <>
+                          <RefreshCw size={15} className="spin-icon" />
+                          <span>Deleting…</span>
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 size={15} />
+                          <span>Yes, Delete Entry</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="admin-dialog-footer">
               <button
                 type="button"
-                className="button button-outline admin-cancel-btn"
-                onClick={() => {
-                  if (editSummary.hasChanges && !confirm('Discard unsaved cake edits for this order?')) return;
-                  closeEditor();
-                }}
-                disabled={savingEdit}
+                className="button admin-delete-btn"
+                onClick={() => setConfirmDelete(true)}
+                disabled={savingEdit || deletingOrder || confirmDelete}
               >
-                Cancel
+                <Trash2 size={15} />
+                <span>Delete Entry</span>
               </button>
-              <button
-                type="submit"
-                className="button button-dark admin-save-btn"
-                disabled={
-                  savingEdit ||
-                  !editSummary.hasChanges ||
-                  editSummary.newTotalCakes < 1 ||
-                  editSummary.hasUnpricedSelected
-                }
-              >
-                {savingEdit ? (
-                  <>
-                    <RefreshCw size={16} className="spin-icon" />
-                    <span>Saving to Google Sheet…</span>
-                  </>
-                ) : (
-                  <>
-                    <Save size={16} />
-                    <span>Save Changes ({money(editSummary.newTotalAmount)})</span>
-                  </>
-                )}
-              </button>
+              <div className="admin-footer-right">
+                <button
+                  type="button"
+                  className="button button-outline admin-cancel-btn"
+                  onClick={() => {
+                    if (editSummary.hasChanges && !confirm('Discard unsaved cake edits for this order?')) return;
+                    closeEditor();
+                  }}
+                  disabled={savingEdit || deletingOrder}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="button button-dark admin-save-btn"
+                  disabled={
+                    savingEdit ||
+                    deletingOrder ||
+                    !editSummary.hasChanges ||
+                    editSummary.newTotalCakes < 1 ||
+                    editSummary.hasUnpricedSelected
+                  }
+                >
+                  {savingEdit ? (
+                    <>
+                      <RefreshCw size={16} className="spin-icon" />
+                      <span>Saving to Google Sheet…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save size={16} />
+                      <span>Save Changes ({money(editSummary.newTotalAmount)})</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
         )}
