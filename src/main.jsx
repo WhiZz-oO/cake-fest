@@ -842,15 +842,7 @@ function App() {
             <a className="nav-cta" href="#cakes">Order cakes <ArrowRight size={15} /></a>
           )}
           {/* Coordinator Portal Button */}
-          <button 
-            type="button" 
-            className="nav-coordinator-link"
-            onClick={() => { window.location.hash = '#delivery'; setView('delivery'); }}
-            title="Open Order Delivery & Confirmation Counter"
-          >
-            <Truck size={14} />
-            <span>Delivery Desk</span>
-          </button>
+          
         </nav>
       </header>
 
